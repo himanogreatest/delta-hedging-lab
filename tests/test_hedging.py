@@ -62,3 +62,17 @@ class HedgingTests(unittest.TestCase):
         for settings in (replace(free, option="call"), replace(free, policy="none")):
             result = run_hedge(spots, replace(settings, stock_borrow_bps=200))
             assert_allclose(result.attribution["stock_borrow"], 0)
+
+    def test_whole_share_targets_stay_integer_including_ww_empty_band(self):
+        positions = np.array([4., 7., -3.])
+        target = np.array([5.4, 5.6, -2.6])
+        spots = np.full(3, 100.)
+        gamma = np.ones(3)
+        for policy in ("daily", "weekly", "threshold", "ww"):
+            settings = HedgeSpec(100, policy=policy, fee_bps=0, round_shares=True)
+            after = positions + _trade(positions, target, spots, gamma, 0., 0, settings)
+            assert_allclose(after, [5, 6, -3])
+        cost = HedgeSpec(100, policy="ww", round_shares=True)
+        lower = np.ceil(target - ww_half_band(spots, gamma, .0005, .001))
+        after = positions - 20 + _trade(positions - 20, target, spots, gamma, 0., 0, cost)
+        assert_allclose(after, lower)

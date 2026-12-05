@@ -28,6 +28,7 @@ class HedgeSpec:
     rebalance_every: int = 1
     stochastic_marks: bool = False
     stock_borrow_bps: float = 0.0
+    round_shares: bool = False
 
 
 @dataclass(frozen=True)
@@ -122,12 +123,19 @@ def run_hedge(paths: Paths, spec: HedgeSpec) -> HedgeResult:
 
 
 def _trade(shares: Array, target: Array, spot: Array, gamma: Array, tau: float, step: int, spec: HedgeSpec) -> Array:
-    change = target - shares
     if spec.policy == "none":
         return np.zeros_like(shares)
     if spec.policy == "ww":
         width = ww_half_band(spot, gamma, spec.fee_bps / 10_000, spec.risk_aversion, np.exp(-spec.rate * tau))
-        return np.clip(shares, target - width, target + width) - shares
+        lower, upper = target - width, target + width
+        if spec.round_shares:
+            lower, upper = np.ceil(lower), np.floor(upper)
+            position = np.where(lower <= upper, np.clip(shares, lower, upper), np.rint(target))
+            return position - shares
+        return np.clip(shares, lower, upper) - shares
+    if spec.round_shares:
+        target = np.rint(target)
+    change = target - shares
     if spec.policy == "threshold":
         return change if step == 0 else np.where(np.abs(change) >= spec.threshold, change, 0)
     interval = 5 if spec.policy == "weekly" else spec.rebalance_every

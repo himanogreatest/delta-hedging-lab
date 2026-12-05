@@ -45,6 +45,7 @@ class HedgeApp:
         self.data = BUILT_IN
         self.last_result: Simulation | None = None
         self.auto = tk.BooleanVar(value=False)
+        self.whole_shares = tk.BooleanVar(value=False)
         self.dark = tk.BooleanVar(value=load_theme(theme_file()) == "dark")
         self.controls: dict[str, tk.StringVar] = {}
         root = ttk.Frame(window, padding=12)
@@ -69,10 +70,12 @@ class HedgeApp:
             widget.grid(row=row, column=1, sticky="ew", pady=2)
         self.refresh = ttk.Button(controls, text="Refresh prices", command=self.refresh_prices)
         self.calculate = ttk.Button(controls, text="Run simulation", command=self.calculate_scenarios)
-        self.refresh.grid(row=len(FIELDS), columnspan=2, sticky="ew", pady=(10, 4))
-        self.calculate.grid(row=len(FIELDS)+1, columnspan=2, sticky="ew")
+        ttk.Checkbutton(controls, text="Trade whole shares", variable=self.whole_shares,
+                        command=self.settings_changed).grid(row=len(FIELDS), columnspan=2, sticky="w")
+        self.refresh.grid(row=len(FIELDS)+1, columnspan=2, sticky="ew", pady=(10, 4))
+        self.calculate.grid(row=len(FIELDS)+2, columnspan=2, sticky="ew")
         ttk.Checkbutton(controls, text="Poll price every minute", variable=self.auto,
-                        command=self.request_auto_quote).grid(row=len(FIELDS)+2, columnspan=2, sticky="w", pady=5)
+                        command=self.request_auto_quote).grid(row=len(FIELDS)+3, columnspan=2, sticky="w", pady=5)
 
         tabs = ttk.Notebook(body)
         tabs.pack(side="left", fill="both", expand=True)
@@ -189,6 +192,7 @@ class HedgeApp:
             threshold=self.number("threshold", 0, 100), risk_aversion=self.number("aversion", .000001, 10),
             stochastic_marks=self.controls["model"].get() == "heston",
             stock_borrow_bps=self.number("stock_borrow", 0, 10_000),
+            round_shares=self.whole_shares.get(),
         )
 
     def update_quote(self) -> None:

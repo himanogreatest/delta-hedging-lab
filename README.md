@@ -72,7 +72,7 @@ h_t=\left[\frac{3cS_t\Gamma_{m,t}^2e^{-r\tau}}{2a}\right]^{1/3},
 x_t=\operatorname{clip}(x_{t^-},\Delta_{m,t}-h_t,\Delta_{m,t}+h_t).
 $$
 
-The result is a discrete implementation of the small-proportional-cost asymptotic rule. The experiment applies it as a benchmark under richer scenarios. Fractional shares are supported. Settlement is in cash and stock execution uses proportional fees, with no fixed minimum, bid–ask model or option execution spread.
+The result is a discrete implementation of the small-proportional-cost asymptotic rule. The experiment applies it as a benchmark under richer scenarios. Fractional shares are the default. Whole-share mode rounds the target position. For Whalley–Wilmott it chooses the nearest feasible share count inside the band, or the nearest whole share to delta if the band contains no integer. Settlement is in cash and stock execution uses proportional fees, with no fixed minimum, bid–ask model or option execution spread.
 
 ## P&L attribution
 

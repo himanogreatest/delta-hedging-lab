@@ -24,12 +24,25 @@ THEME_COLORS = {
 def theme_file() -> Path:
     config_dir = os.getenv("LOCALAPPDATA") or os.getenv("XDG_CONFIG_HOME")
     directory = Path(config_dir) if config_dir else Path.home() / ".config"
-    return directory / "NVDAHedgingDesktop" / "theme.txt"
+    return directory / "DeltaHedgingLab" / "theme.txt"
 
 
 def load_theme(path: Path) -> str:
     try:
         theme = path.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        legacy_path = path.parent.parent / "NVDAHedgingDesktop" / path.name
+        try:
+            legacy_theme = legacy_path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeError):
+            return "light"
+        if legacy_theme not in THEME_COLORS:
+            return "light"
+        try:
+            save_theme(path, legacy_theme)
+        except OSError:
+            pass
+        return legacy_theme
     except (OSError, UnicodeError):
         return "light"
     return theme if theme in THEME_COLORS else "light"

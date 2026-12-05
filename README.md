@@ -35,7 +35,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-The app opens with embedded NVDA prices. Refresh to load a Yahoo symbol such as `NVDA`, `AAPL` or `AIR.PA` when available. Choose the option, path dynamics, fee, strike, dividend yield and risk aversion, then run all hedge policies and open **Attribution** to inspect the mean Whalley–Wilmott decomposition. The displayed value uses the selected listing's quote units. The app uses a model multiplier of 100 shares and the same settlement and funding rules across listings.
+The app opens with embedded NVDA prices. Refresh to load a Yahoo symbol such as `NVDA`, `AAPL` or `AIR.PA` when available. Choose the option, path dynamics, fee, strike, dividend yield and risk aversion, then run all hedge policies and open **Attribution** to choose a policy and inspect its mean P&L decomposition. The displayed value uses the selected listing's quote units. The app uses a model multiplier of 100 shares and the same settlement and funding rules across listings.
 
 ## Pricing and simulation
 

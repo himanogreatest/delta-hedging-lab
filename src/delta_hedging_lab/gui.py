@@ -42,6 +42,7 @@ class HedgeApp:
         self.pending: Future | None = None
         self.pending_kind = ""
         self.data = BUILT_IN
+        self.last_result: Simulation | None = None
         self.auto = tk.BooleanVar(value=False)
         self.dark = tk.BooleanVar(value=load_theme(theme_file()) == "dark")
         self.controls: dict[str, tk.StringVar] = {}
@@ -86,7 +87,15 @@ class HedgeApp:
         self.table = self.table_for(charts, ("Scenario", "Policy", "Mean P&L", "P5", "Worst 5% mean", "Loss rate", "Mean fees"), 10)
         attr = ttk.Frame(tabs, padding=7)
         tabs.add(attr, text="Attribution")
-        ttk.Label(attr, text="Mean pathwise P&L by factor (Whalley–Wilmott)", wraplength=630).pack(anchor="w", pady=6)
+        selector_row = ttk.Frame(attr)
+        selector_row.pack(fill="x", pady=6)
+        ttk.Label(selector_row, text="Mean pathwise P&L by factor").pack(side="left")
+        self.attribution_policy = ttk.Combobox(
+            selector_row, values=[name for name, _, _ in STRATEGIES], state="readonly", width=22,
+        )
+        self.attribution_policy.current(len(STRATEGIES) - 1)
+        self.attribution_policy.pack(side="left", padx=12)
+        self.attribution_policy.bind("<<ComboboxSelected>>", self.show_attribution)
         self.attribution = self.table_for(attr, ("Factor", "Base", "Stress"), 9, expand=True)
         method = ttk.Frame(tabs, padding=12)
         tabs.add(method, text="Method")
@@ -272,12 +281,8 @@ class HedgeApp:
                 mean, p5, tail, loss, fees = metrics(row)
                 self.table.insert("", "end", values=(scenario, policy, f"{mean:,.2f}", f"{p5:,.2f}",
                                                      f"{tail:,.2f}", f"{loss:.1%}", f"{fees:,.2f}"))
-        base, stress = result.base[-1], result.stress[-1]
-        self.attribution.delete(*self.attribution.get_children())
-        for name, values in base.attribution.items():
-            self.attribution.insert("", "end", values=(name.replace("_", " ").title(),
-                                    f"{values.mean():,.2f}", f"{stress.attribution[name].mean():,.2f}"))
-        self.attribution.insert("", "end", values=("Total", f"{base.pnl.mean():,.2f}", f"{stress.pnl.mean():,.2f}"))
+        self.last_result = result
+        self.show_attribution()
         spec = result.settings
         self.result_label.configure(text=(
             f"{data.ticker} · {spec.paths.model} · short {spec.hedge.option} · {spec.paths.count:,} paths · "
@@ -285,6 +290,19 @@ class HedgeApp:
             f"Model premium {result.premium:,.2f} · mark IV {spec.hedge.iv:.1%} · historical vol {result.observed_vol:.1%}"
         ))
         self.status.configure(text="Simulation complete. Values are in the listing's quote units.")
+
+    def show_attribution(self, _event: tk.Event | None = None) -> None:
+        if self.last_result is None:
+            return
+        index = self.attribution_policy.current()
+        if index < 0:
+            return
+        base, stress = self.last_result.base[index], self.last_result.stress[index]
+        self.attribution.delete(*self.attribution.get_children())
+        for name, values in base.attribution.items():
+            self.attribution.insert("", "end", values=(name.replace("_", " ").title(),
+                                    f"{values.mean():,.2f}", f"{stress.attribution[name].mean():,.2f}"))
+        self.attribution.insert("", "end", values=("Total", f"{base.pnl.mean():,.2f}", f"{stress.pnl.mean():,.2f}"))
 
     def close(self) -> None:
         self.worker.shutdown(wait=False, cancel_futures=True)

@@ -87,7 +87,7 @@ A_{\mathrm{vega}} &= -\mathrm{Vega}_m\,\Delta\sigma.
 \end{aligned}
 $$
 
-The volatility mismatch uses stepwise squared price moves. Volatility mismatch plus model carry equals the signed gamma/theta contribution. Delta gap measures shares held away from the instantaneous hedge. Financing, dividend cash and fees come directly from the ledger. The signed Taylor residual reconciles the Greek expansion to exact model mark changes. Reported factors sum to terminal cash P&L path by path.
+The volatility mismatch uses stepwise squared price moves. Volatility mismatch plus model carry equals the signed gamma/theta contribution. Delta gap measures shares held away from the instantaneous hedge. Financing, dividend cash and fees come directly from the ledger. An optional annual stock-borrow charge applies only to short share inventory and appears as a separate factor. The signed Taylor residual reconciles the Greek expansion to exact model mark changes. Reported factors sum to terminal cash P&L path by path.
 
 ## Repository layout
 

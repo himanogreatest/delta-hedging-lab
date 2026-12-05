@@ -49,3 +49,16 @@ class HedgingTests(unittest.TestCase):
         paths = Paths(np.full((3, 5), 100.), .25 / 4)
         result = run_hedge(paths, HedgeSpec(100, iv=.3, rate=0, borrow_spread=0, fee_bps=0))
         assert_allclose(result.pnl, result.attribution["vol_mismatch"] + result.attribution["taylor_residual"])
+
+    def test_stock_borrow_is_charged_only_on_short_share_inventory(self):
+        spots = Paths(np.full((4, 2), 100.), .25)
+        free = HedgeSpec(100, option="put", iv=.25, rate=0, borrow_spread=0, fee_bps=0)
+        baseline = run_hedge(spots, free)
+        short_shares = run_hedge(spots, replace(free, stock_borrow_bps=200))
+        cost = -short_shares.attribution["stock_borrow"]
+        self.assertTrue(np.all(cost > 0))
+        assert_allclose(short_shares.pnl, baseline.pnl - cost)
+        assert_allclose(sum(short_shares.attribution.values()), short_shares.pnl, atol=1e-10)
+        for settings in (replace(free, option="call"), replace(free, policy="none")):
+            result = run_hedge(spots, replace(settings, stock_borrow_bps=200))
+            assert_allclose(result.attribution["stock_borrow"], 0)

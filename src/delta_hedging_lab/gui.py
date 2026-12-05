@@ -26,6 +26,7 @@ FIELDS = (
     ("Strike (blank = ATM)", "strike", "", ()), ("Trading days", "days", "21", ()),
     ("Model IV, %", "iv", "55", ()), ("Path volatility, %", "vol", "40", ()),
     ("Dividend yield, %", "dividend", "0", ()), ("Stock fees, bps", "fee", "5", ()),
+    ("Stock borrow, bps/year", "stock_borrow", "0", ()),
     ("Fixed threshold, shares", "threshold", "10", ()), ("CARA aversion", "aversion", "0.001", ()),
     ("Midpoint stress, %", "jump", "20", ()), ("Paths", "count", "10000", ()), ("Seed", "seed", "42", ()),
 )
@@ -96,7 +97,7 @@ class HedgeApp:
         self.attribution_policy.current(len(STRATEGIES) - 1)
         self.attribution_policy.pack(side="left", padx=12)
         self.attribution_policy.bind("<<ComboboxSelected>>", self.show_attribution)
-        self.attribution = self.table_for(attr, ("Factor", "Base", "Stress"), 9, expand=True)
+        self.attribution = self.table_for(attr, ("Factor", "Base", "Stress"), 10, expand=True)
         method = ttk.Frame(tabs, padding=12)
         tabs.add(method, text="Method")
         self.method = tk.Text(method, wrap="word", padx=12, pady=10, font=("Segoe UI", 11))
@@ -187,6 +188,7 @@ class HedgeApp:
             dividend=self.number("dividend", 0, 50) / 100, fee_bps=self.number("fee", 0, 500),
             threshold=self.number("threshold", 0, 100), risk_aversion=self.number("aversion", .000001, 10),
             stochastic_marks=self.controls["model"].get() == "heston",
+            stock_borrow_bps=self.number("stock_borrow", 0, 10_000),
         )
 
     def update_quote(self) -> None:

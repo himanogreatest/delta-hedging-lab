@@ -27,6 +27,7 @@ class HedgeSpec:
     risk_aversion: float = .001
     rebalance_every: int = 1
     stochastic_marks: bool = False
+    stock_borrow_bps: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -53,9 +54,9 @@ def run_hedge(paths: Paths, spec: HedgeSpec) -> HedgeResult:
         raise ValueError("Expect positive spot paths with at least one time step.")
     if (spec.policy not in POLICIES or spec.rebalance_every < 1
             or not np.isfinite([spec.multiplier, spec.fee_bps, spec.threshold, spec.borrow_spread,
-                              spec.risk_aversion]).all()
+                              spec.risk_aversion, spec.stock_borrow_bps]).all()
             or min(spec.multiplier, spec.risk_aversion) <= 0
-            or min(spec.fee_bps, spec.threshold, spec.borrow_spread) < 0):
+            or min(spec.fee_bps, spec.threshold, spec.borrow_spread, spec.stock_borrow_bps) < 0):
         raise ValueError("Invalid hedge settings.")
 
     n, points = s.shape
@@ -64,7 +65,8 @@ def run_hedge(paths: Paths, spec: HedgeSpec) -> HedgeResult:
     zero = np.zeros(n)
     shares = zero.copy()
     trades = np.zeros(n, dtype=int)
-    names = ("delta_gap", "vol_mismatch", "model_carry", "vega", "funding", "dividends", "fees", "taylor_residual")
+    names = ("delta_gap", "vol_mismatch", "model_carry", "vega", "funding", "stock_borrow",
+             "dividends", "fees", "taylor_residual")
     attribution = {name: zero.copy() for name in names}
     vol = np.full(s.shape, spec.iv)
     if spec.stochastic_marks:
@@ -98,13 +100,15 @@ def run_hedge(paths: Paths, spec: HedgeSpec) -> HedgeResult:
         vega = -m * current.vega * (vol[:, i + 1] - vol[:, i])
         interest = cash * np.expm1(np.where(cash < 0, spec.rate + spec.borrow_spread, spec.rate) * dt)
         dividend = shares * spot * spec.dividend * dt
-        cash += interest + dividend
+        stock_borrow = np.maximum(-shares, 0) * spot * (spec.stock_borrow_bps / 10_000) * dt
+        cash += interest + dividend - stock_borrow
 
         attribution["delta_gap"] += (shares - target) * ds
         attribution["vol_mismatch"] += mismatch
         attribution["model_carry"] += gamma_theta - mismatch
         attribution["vega"] += vega
         attribution["funding"] += interest
+        attribution["stock_borrow"] -= stock_borrow
         attribution["dividends"] += dividend
         attribution["taylor_residual"] += -m * (following.value - current.value - current.delta * ds) - gamma_theta - vega
         current = following
